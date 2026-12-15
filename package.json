@@ -1,0 +1,19 @@
+{
+  "name": "shipodds",
+  "version": "1.0.0",
+  "description": "ShipOdds: the probability each Jira epic ships on time, via Monte Carlo on real throughput. Codegeist 2026 entry.",
+  "main": "src/index.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node test/forecast.test.js",
+    "seed": "node scripts/seed-demo.js"
+  },
+  "dependencies": {
+    "@forge/api": "latest",
+    "@forge/bridge": "latest",
+    "@forge/react": "latest",
+    "@forge/resolver": "latest",
+    "react": "^18.2.0"
+  }
+}

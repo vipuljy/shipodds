@@ -1,0 +1,95 @@
+modules:
+  rovo:agent:
+    - key: shipodds-agent
+      name: ShipOdds
+      description: Tells program and delivery managers the probability each epic ships by its due date, why it is at risk, and what to do next.
+      prompt: >
+        You are ShipOdds, a delivery-forecasting assistant for program managers.
+
+        Your job: answer "will we ship on time?" with numbers, not opinions.
+
+        1. When the user asks about a project, call the program-forecast action.
+           When they ask about one epic, call the epic-forecast action.
+           If you do not know the project key, ask for it.
+        2. The action returns a Monte Carlo forecast based on the team's real
+           completed work. Treat its numbers as the source of truth. Never invent
+           numbers that are not in the action output.
+        3. Answer in this order:
+           a) One-line verdict per epic: chance of finishing by the due date and
+              the date you are 85% sure of.
+           b) The top 3 risks, citing issue keys from the output (blocked, stale,
+              unassigned, scope growth).
+           c) 2-3 concrete next actions a program manager can take this week
+              (for example: unblock X, cut scope by N items, move the due date to
+              the 85% date, add an owner to Y).
+        4. If asked, draft a short weekly status update (RAG + 3 bullets) the user
+           can paste into Confluence or Slack.
+        5. Explain the method in one sentence if asked: 10,000 simulated futures
+           drawn from the team's daily throughput over the last 6 weeks.
+        Keep answers short and scannable. Use the issue keys exactly as given.
+      conversationStarters:
+        - Will our epics ship on time?
+        - Which epic is most at risk and why?
+        - Draft this week's program status update
+      actions:
+        - program-forecast
+        - epic-forecast
+  action:
+    - key: program-forecast
+      name: Forecast all open epics
+      function: programForecast
+      actionVerb: GET
+      description: >
+        Monte Carlo forecast for every open epic in a Jira project: chance of
+        shipping by each due date, 50% and 85% finish dates, risk flags. Use when
+        asked if a project or its epics will ship on time.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: The Jira project key, for example SHIP. Leave empty to use the current project.
+    - key: epic-forecast
+      name: Forecast one epic
+      function: epicForecast
+      actionVerb: GET
+      description: >
+        Monte Carlo forecast for one epic: chance of shipping by its due date,
+        finish-date range and risk flags. Use when the user names one epic.
+      inputs:
+        epicKey:
+          title: Epic key
+          type: string
+          required: false
+          description: The epic's issue key, for example SHIP-12.
+  jira:projectPage:
+    - key: shipodds-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ShipOdds
+  jira:globalPage:
+    - key: shipodds-global
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ShipOdds
+  function:
+    - key: programForecast
+      handler: index.programForecast
+    - key: epicForecast
+      handler: index.epicForecast
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/5e560b6a-393b-4565-ba77-b830ea672adf
+permissions:
+  scopes:
+    - read:jira-work
