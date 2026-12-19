@@ -35,9 +35,21 @@ export async function epicForecast(payload) {
   if (!epicKey) return 'I need an epic key (for example "SHIP-12").';
   const projectKey = projectKeyFrom(payload) || String(epicKey).split('-')[0];
   try {
-    const fc = await runForecast(projectKey, epicKey);
-    if (!fc) return `Epic ${epicKey} was not found.`;
-    return toAgentText(fc);
+    // Forecast the whole project, then pick this epic, so its numbers match the
+    // ShipOdds page exactly (the team's pace is shared across all open epics).
+    const fc = await runForecast(projectKey);
+    const key = String(epicKey).trim().toUpperCase();
+    const row = fc && fc.rows.find((r) => r.key === key);
+    if (!row) return `Epic ${epicKey} was not found among the open epics in ${projectKey}.`;
+    const live = row.pOnTime !== null && row.remaining > 0;
+    const summary = {
+      epics: 1,
+      onTrack: live && row.confidence === 'high' ? 1 : 0,
+      atRisk: live && row.confidence === 'medium' ? 1 : 0,
+      offTrack: live && row.confidence === 'low' ? 1 : 0,
+      noDueDate: row.dueDate === null ? 1 : 0,
+    };
+    return toAgentText({ ...fc, summary, rows: [row] });
   } catch (e) {
     console.error(e);
     return `Forecast failed: ${e.message}`;
